@@ -5,8 +5,24 @@ def req(xlist, ylist):
     from sklearn.model_selection import train_test_split
     import numpy as np
 
-    x_arr = np.array(xlist)
-    y_arr = np.array(ylist)
+    try:
+        x_arr = np.asarray(xlist, dtype=float)
+        y_arr = np.asarray(ylist, dtype=float)
+    except (TypeError, ValueError):
+        return "Error: Expected numeric samples of consistent width."
+
+    if x_arr.ndim not in (1, 2) or (x_arr.ndim == 2 and x_arr.shape[1] == 0):
+        return "Error: Expected one or more features per sample."
+    if y_arr.ndim == 2 and y_arr.shape[1] == 1:
+        y_arr = y_arr[:, 0]
+    if y_arr.ndim != 1:
+        return "Error: Expected one target per sample."
+    if len(x_arr) != len(y_arr):
+        return "Error: x and y must have the same number of samples."
+    if len(y_arr) < 2:
+        return "Error: Not enough data points to fit a model."
+    if not np.isfinite(x_arr).all() or not np.isfinite(y_arr).all():
+        return "Error: All samples must be finite."
 
     best_model = None
     best_score = -float('inf')
@@ -25,17 +41,7 @@ def req(xlist, ylist):
         x_processed_linear = x_arr
 
     if is_single_feature:
-        possible_degrees = []
-        if len(y_arr) >= 2: possible_degrees.append(1)
-        if len(y_arr) >= 3: possible_degrees.append(2)
-        if len(y_arr) >= 4: possible_degrees.append(3) # Max degree set to 3 for simplicity
-
-        if not possible_degrees and len(y_arr) >=2 : # Should at least have degree 1 if enough points
-            possible_degrees.append(1)
-        elif not possible_degrees:
-             return "Error: Not enough data points to fit a model."
-
-        for degree in possible_degrees:
+        for degree in range(1, min(4, len(y_arr))):
             current_pipeline = make_pipeline(
                 PolynomialFeatures(degree=degree, include_bias=False),
                 LinearRegression()
